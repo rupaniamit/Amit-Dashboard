@@ -1301,7 +1301,7 @@ function buildTableView(rows, kind) {
 
   } else if (kind === 'client_holdings') {
     // ---- Client Holdings — multi-client portfolio tracker ----
-    const CH_KEY = 'client_holdings_v69';
+    const CH_KEY = 'client_holdings_v72';
 
     // Seed data: computed from TradeDetailsAndSummary_N024487_2026_27_VINOD_BHATIA.csv
     // avg_cost = weighted average of all buy trades; shares = net open qty
@@ -2451,20 +2451,55 @@ function buildTableView(rows, kind) {
         let aggSortCol = null, aggSortDir = 1;
 
         function buildRows() {
-          return chData.clients.map(c => {
-            let totalMv = 0, lcVal = 0;
-            c.holdings.forEach(h => {
-              const mv = h.shares * (h.last_price || 0);
-              totalMv += mv;
-              if (h.sym === 'LIQUIDCASE') lcVal = mv;
-            });
-            const cash = parseFloat(c.cash) || 0;
-            const cashLc = cash + lcVal;
-            const total = totalMv + cash;
-            const cashLcPct = total > 0 ? cashLc / total * 100 : 0;
-            const cashPct = total > 0 ? cash / total * 100 : 0;
-            return { name: c.name, cash, lc: lcVal, cashLc, cashPct, cashLcPct, total };
+          const rows = [];
+          chData.clients.forEach(c => {
+            const hasInd = !!(c.ind_labels && c.ind_labels.length === 2);
+            if (hasInd) {
+              // Expand consolidated accounts into one row per person
+              const [l0, l1] = c.ind_labels;
+              const k0 = l0.toLowerCase(), k1 = l1.toLowerCase();
+              const indCash0 = parseFloat((c.ind_cash||{})[k0]) || 0;
+              const indCash1 = parseFloat((c.ind_cash||{})[k1]) || 0;
+              let mv0 = 0, mv1 = 0, lc0 = 0, lc1 = 0;
+              c.holdings.forEach(h => {
+                const price = h.last_price || 0;
+                const isLC = h.sym === 'LIQUIDCASE' || h.sym === '544089';
+                if (h.ind_qty) {
+                  const q0 = (h.ind_qty[k0] || 0), q1 = (h.ind_qty[k1] || 0);
+                  mv0 += q0 * price; mv1 += q1 * price;
+                  if (isLC) { lc0 = q0 * price; lc1 = q1 * price; }
+                } else {
+                  // No per-person split — apportion by shares equally (fallback)
+                  const half = h.shares * price / 2;
+                  mv0 += half; mv1 += half;
+                }
+              });
+              [
+                { name: l0, cash: indCash0, lc: lc0, totalMv: mv0 },
+                { name: l1, cash: indCash1, lc: lc1, totalMv: mv1 }
+              ].forEach(p => {
+                const cashLc = p.cash + p.lc;
+                const total = p.totalMv + p.cash;
+                rows.push({ name: p.name, cash: p.cash, lc: p.lc, cashLc,
+                  cashPct: total > 0 ? p.cash / total * 100 : 0,
+                  cashLcPct: total > 0 ? cashLc / total * 100 : 0, total });
+              });
+            } else {
+              let totalMv = 0, lcVal = 0;
+              c.holdings.forEach(h => {
+                const mv = h.shares * (h.last_price || 0);
+                totalMv += mv;
+                if (h.sym === 'LIQUIDCASE' || h.sym === '544089') lcVal = mv;
+              });
+              const cash = parseFloat(c.cash) || 0;
+              const cashLc = cash + lcVal;
+              const total = totalMv + cash;
+              rows.push({ name: c.name, cash, lc: lcVal, cashLc,
+                cashPct: total > 0 ? cash / total * 100 : 0,
+                cashLcPct: total > 0 ? cashLc / total * 100 : 0, total });
+            }
           });
+          return rows;
         }
 
         function renderAggTable() {
@@ -3193,6 +3228,20 @@ function buildTableView(rows, kind) {
       ptHeader.textContent = 'Pending Orders';
       rightDiv.appendChild(ptHeader);
 
+      // BSE code → NSE display label for CHOICE accounts (NRO270/255/258)
+      const _choiceBseDisplay = {
+        '200519':'SAKAR','211634':'ZTECH','501423':'SHAILY','506528':'Keltech Energies',
+        '506854':'TANFACIND','513097':'SBCL','517271':'HBLENGINE','526729':'GOLDIAM',
+        '530305':'PICCADIL','530367':'NRBBEARING','540205':'ADIVISION','542665':'NEOGEN',
+        '542774':'MUFIN','543972':'AEROFLEX','544089':'LIQUIDCASE','544292':'ONESOURCE',
+        '544430':'SAMBHV','544631':'CREATIVENE','544889':'SYMBIOTEC'
+      };
+      const _isChoiceAccount = ['NRO270','NRO255','NRO258'].includes(client.id);
+      const _resolvePoSym = sym => {
+        if (!_isChoiceAccount) return sym;
+        return _choiceBseDisplay[sym] || sym;
+      };
+
       // Pending orders table
       const ptColsBase = ['Symbol', 'B/S', 'Qty', 'Price', 'Amount', 'Notes', ''];
       const ptCols = hasIndQty ? ['Who', ...ptColsBase] : ptColsBase;
@@ -3271,7 +3320,7 @@ function buildTableView(rows, kind) {
             tr.appendChild(ownerTd);
           }
           const fields = [
-            { key: 'sym',   val: t.sym   || '' },
+            { key: 'sym',   val: t.sym || '', display: _resolvePoSym(t.sym || '') },
             { key: 'bs',    val: t.bs    || '' },
             { key: 'qty',   val: t.qty   || '' },
             { key: 'price', val: t.price || '' },
@@ -3293,7 +3342,7 @@ function buildTableView(rows, kind) {
               amtTd.textContent = amt > 0 ? '₹' + amt.toLocaleString('en-IN', {maximumFractionDigits:0}) : '—';
               tr.appendChild(amtTd);
             }
-            td.textContent = f.val;
+            td.textContent = f.display !== undefined ? f.display : f.val;
             td.onblur = () => {
               client.pending_orders[ti][f.key] = td.textContent.trim();
               chSave(chData);
