@@ -1301,7 +1301,7 @@ function buildTableView(rows, kind) {
 
   } else if (kind === 'client_holdings') {
     // ---- Client Holdings — multi-client portfolio tracker ----
-    const CH_KEY = 'client_holdings_v75';
+    const CH_KEY = 'client_holdings_v76';
 
     // Seed data: computed from TradeDetailsAndSummary_N024487_2026_27_VINOD_BHATIA.csv
     // avg_cost = weighted average of all buy trades; shares = net open qty
@@ -2212,24 +2212,20 @@ function buildTableView(rows, kind) {
                   };
                   td.style.display = 'table-cell';
                   td.appendChild(btn);
+                  td.appendChild(document.createTextNode(client.name + ' (' + client.id + ')'));
                   if (isLongTerm) {
                     const dSpan = document.createElement('span');
-                    dSpan.style.cssText = 'color:#4ade80;margin-right:4px;';
-                    dSpan.textContent = '● (' + fmtInt(ltQtySearch) + ') ';
+                    dSpan.style.cssText = 'color:#4ade80;margin-left:5px;font-size:10px;';
+                    dSpan.textContent = '● (' + fmtInt(ltQtySearch) + ')';
                     td.appendChild(dSpan);
-                    td.appendChild(document.createTextNode(client.name + ' (' + client.id + ')'));
-                  } else {
-                    td.appendChild(document.createTextNode(client.name + ' (' + client.id + ')'));
                   }
                 } else {
+                  td.appendChild(document.createTextNode(client.name + ' (' + client.id + ')'));
                   if (isLongTerm) {
                     const dSpan = document.createElement('span');
-                    dSpan.style.cssText = 'color:#4ade80;margin-right:4px;';
-                    dSpan.textContent = '● (' + fmtInt(ltQtySearch) + ') ';
+                    dSpan.style.cssText = 'color:#4ade80;margin-left:5px;font-size:10px;';
+                    dSpan.textContent = '● (' + fmtInt(ltQtySearch) + ')';
                     td.appendChild(dSpan);
-                    td.appendChild(document.createTextNode(client.name + ' (' + client.id + ')'));
-                  } else {
-                    td.textContent = client.name + ' (' + client.id + ')';
                   }
                 }
               } else if (col.key === 'sym')       { td.textContent = h.sym; td.style.color = 'var(--text)'; }
@@ -3039,24 +3035,6 @@ function buildTableView(rows, kind) {
               td.appendChild(expBtn);
             }
 
-            // Green dot if held > 365 days
-            if (isOver365) {
-              const dot = document.createElement('span');
-              dot.title = `Held since ${oldestLot.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})} (${Math.floor((today365-oldestLot)/86400000)}d)`;
-              dot.style.cssText = 'display:inline-block;vertical-align:middle;width:7px;height:7px;border-radius:50%;background:#4ade80;margin-right:4px;flex-shrink:0;';
-              td.appendChild(dot);
-              // LT qty: sum of lots that are Pre-FY25-26 or > 365 days old
-              const ltQty = lots.reduce((sum, l) => {
-                if (l.date === 'Pre-FY25-26') return sum + (l.qty || 0);
-                const ld = parseD(l.date); if (!ld) return sum;
-                return (today365 - ld) / 86400000 > 365 ? sum + (l.qty || 0) : sum;
-              }, 0);
-              const ltTag = document.createElement('span');
-              ltTag.textContent = '(' + fmtInt(ltQty) + ')';
-              ltTag.style.cssText = 'color:#4ade80;font-size:10px;vertical-align:middle;margin-right:4px;';
-              td.appendChild(ltTag);
-            }
-
             const nameSpan = document.createElement('span');
             nameSpan.contentEditable = 'true';
             nameSpan.style.cssText = 'outline:none;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
@@ -3065,6 +3043,23 @@ function buildTableView(rows, kind) {
               if (origH) { origH.name = nameSpan.textContent.trim() || h.sym; chSave(chData); }
             };
             td.appendChild(nameSpan);
+
+            // Green dot if held > 365 days — shown AFTER the name
+            if (isOver365) {
+              const ltQty = lots.reduce((sum, l) => {
+                if (l.date === 'Pre-FY25-26') return sum + (l.qty || 0);
+                const ld = parseD(l.date); if (!ld) return sum;
+                return (today365 - ld) / 86400000 > 365 ? sum + (l.qty || 0) : sum;
+              }, 0);
+              const dot = document.createElement('span');
+              dot.title = `Held since ${oldestLot.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})} (${Math.floor((today365-oldestLot)/86400000)}d)`;
+              dot.style.cssText = 'display:inline-block;vertical-align:middle;width:7px;height:7px;border-radius:50%;background:#4ade80;margin-left:5px;flex-shrink:0;';
+              td.appendChild(dot);
+              const ltTag = document.createElement('span');
+              ltTag.textContent = '(' + fmtInt(ltQty) + ')';
+              ltTag.style.cssText = 'color:#4ade80;font-size:10px;vertical-align:middle;margin-left:3px;';
+              td.appendChild(ltTag);
+            }
           } else if (col.key === 'shares') {
             td.contentEditable = 'true';
             td.style.outline = 'none';
