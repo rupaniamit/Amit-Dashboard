@@ -1301,7 +1301,7 @@ function buildTableView(rows, kind) {
 
   } else if (kind === 'client_holdings') {
     // ---- Client Holdings — multi-client portfolio tracker ----
-    const CH_KEY = 'client_holdings_v61';
+    const CH_KEY = 'client_holdings_v62';
 
     // Seed data: computed from TradeDetailsAndSummary_N024487_2026_27_VINOD_BHATIA.csv
     // avg_cost = weighted average of all buy trades; shares = net open qty
@@ -2540,9 +2540,150 @@ function buildTableView(rows, kind) {
         }
 
         renderAggTable();
-        chContainer.appendChild(aggWrap);
+
+        // ── Order Builder (right of aggregate table) ──────────────────────────
+        const obWrap = document.createElement('div');
+        obWrap.style.cssText = 'min-width:340px;max-width:420px;flex-shrink:0;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:16px 18px;align-self:start;';
+
+        obWrap.innerHTML = `
+          <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:14px;letter-spacing:.3px;">Order Builder</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+            <div style="grid-column:1/-1;">
+              <label style="font-size:11px;color:var(--text-dim);display:block;margin-bottom:4px;">Symbol</label>
+              <input id="ob-symbol" placeholder="e.g. GOLDIAM" style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:6px 8px;font-size:13px;outline:none;">
+            </div>
+            <div>
+              <label style="font-size:11px;color:var(--text-dim);display:block;margin-bottom:4px;">Side</label>
+              <div style="display:flex;border:1px solid var(--border);border-radius:4px;overflow:hidden;">
+                <button id="ob-buy-btn" style="flex:1;padding:6px;font-size:12px;font-weight:700;cursor:pointer;border:none;background:#16a34a;color:#fff;">BUY</button>
+                <button id="ob-sell-btn" style="flex:1;padding:6px;font-size:12px;font-weight:700;cursor:pointer;border:none;background:var(--bg);color:var(--text-dim);">SELL</button>
+              </div>
+            </div>
+            <div>
+              <label style="font-size:11px;color:var(--text-dim);display:block;margin-bottom:4px;">Price (₹)</label>
+              <input id="ob-price" type="number" placeholder="0.00" style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:6px 8px;font-size:13px;outline:none;">
+            </div>
+            <div style="grid-column:1/-1;">
+              <label style="font-size:11px;color:var(--text-dim);display:block;margin-bottom:4px;">Position Size <span style="color:var(--text-dim);font-weight:400;">(% of total account value)</span></label>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <input id="ob-pct" type="number" placeholder="2.0" step="0.1" style="flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:6px 8px;font-size:13px;outline:none;">
+                <span style="color:var(--text-dim);font-size:13px;">%</span>
+              </div>
+            </div>
+          </div>
+          <button id="ob-calc-btn" style="width:100%;padding:8px;background:#2563eb;color:#fff;border:none;border-radius:5px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:14px;">Calculate Orders</button>
+          <div id="ob-results"></div>
+        `;
+
+        // Wire up Buy/Sell toggle
+        let obSide = 'BUY';
+        obWrap.querySelector('#ob-buy-btn').onclick = () => {
+          obSide = 'BUY';
+          obWrap.querySelector('#ob-buy-btn').style.background = '#16a34a';
+          obWrap.querySelector('#ob-buy-btn').style.color = '#fff';
+          obWrap.querySelector('#ob-sell-btn').style.background = 'var(--bg)';
+          obWrap.querySelector('#ob-sell-btn').style.color = 'var(--text-dim)';
+        };
+        obWrap.querySelector('#ob-sell-btn').onclick = () => {
+          obSide = 'SELL';
+          obWrap.querySelector('#ob-sell-btn').style.background = '#dc2626';
+          obWrap.querySelector('#ob-sell-btn').style.color = '#fff';
+          obWrap.querySelector('#ob-buy-btn').style.background = 'var(--bg)';
+          obWrap.querySelector('#ob-buy-btn').style.color = 'var(--text-dim)';
+        };
+
+        obWrap.querySelector('#ob-calc-btn').onclick = () => {
+          const price = parseFloat(obWrap.querySelector('#ob-price').value);
+          const pct   = parseFloat(obWrap.querySelector('#ob-pct').value);
+          const sym   = obWrap.querySelector('#ob-symbol').value.trim().toUpperCase();
+          const resultsDiv = obWrap.querySelector('#ob-results');
+
+          if (!price || !pct || price <= 0 || pct <= 0) {
+            resultsDiv.innerHTML = '<div style="color:#f87171;font-size:12px;">Enter a valid price and position %.</div>';
+            return;
+          }
+
+          const lcPrice = (DATA.client_prices || {})['LIQUIDCASE'] || (DATA.client_prices || {})['544089'] || 117;
+
+          const rows = chData.clients.map(c => {
+            let totalMv = 0, lcVal = 0, lcShares = 0, cashRaw = parseFloat(c.cash) || 0;
+            c.holdings.forEach(h => {
+              const mv = h.shares * (h.last_price || 0);
+              totalMv += mv;
+              if (h.sym === 'LIQUIDCASE' || h.sym === '544089') { lcVal = mv; lcShares = h.shares; }
+            });
+            const totalAcct = totalMv + cashRaw;
+            const targetAmt = totalAcct * (pct / 100);
+            const qty = Math.floor(targetAmt / price);
+            const cost = qty * price;
+
+            let alert = '';
+            let lcSell = 0;
+            if (obSide === 'BUY' && qty > 0) {
+              if (cost > cashRaw) {
+                const shortfall = cost - cashRaw;
+                lcSell = Math.ceil(shortfall / lcPrice);
+                if (lcSell > lcShares) {
+                  alert = '⚠ Insufficient funds (even after selling all Liquidcase)';
+                  lcSell = 0;
+                } else {
+                  alert = `Sell ${lcSell} LC first`;
+                }
+              }
+            }
+            return { name: c.name, id: c.id, totalAcct, targetAmt, qty, cost, cash: cashRaw, lcShares, lcSell, alert };
+          });
+
+          // Build results table
+          let html = `<div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">${sym || '—'} · ${obSide} @ ₹${price.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})} · ${pct}% position</div>`;
+          html += `<table style="border-collapse:collapse;font-size:11px;width:100%;">
+            <thead><tr>
+              <th style="text-align:left;padding:4px 6px;color:var(--text-dim);border-bottom:1px solid var(--border);white-space:nowrap;">Account</th>
+              <th style="text-align:right;padding:4px 6px;color:var(--text-dim);border-bottom:1px solid var(--border);">Qty</th>
+              <th style="text-align:right;padding:4px 6px;color:var(--text-dim);border-bottom:1px solid var(--border);">Amount</th>
+              <th style="text-align:left;padding:4px 6px;color:var(--text-dim);border-bottom:1px solid var(--border);">Note</th>
+            </tr></thead><tbody>`;
+
+          let totalQty = 0, totalCost = 0;
+          rows.forEach((r, i) => {
+            if (r.qty === 0) return;
+            totalQty += r.qty; totalCost += r.cost;
+            const alertColor = r.alert.startsWith('⚠') ? '#f87171' : '#fbbf24';
+            html += `<tr style="background:${i%2===0?'transparent':'rgba(255,255,255,0.02)'}">
+              <td style="padding:4px 6px;color:var(--text);white-space:nowrap;">${r.name.length > 16 ? r.name.slice(0,15)+'…' : r.name}</td>
+              <td style="padding:4px 6px;color:${obSide==='BUY'?'#4ade80':'#f87171'};text-align:right;font-weight:700;">${r.qty}</td>
+              <td style="padding:4px 6px;color:var(--text);text-align:right;">₹${fmtInt(r.cost)}</td>
+              <td style="padding:4px 6px;color:${alertColor};white-space:nowrap;">${r.alert}</td>
+            </tr>`;
+          });
+
+          html += `<tr style="font-weight:700;border-top:1px solid var(--border);">
+            <td style="padding:5px 6px;color:var(--text);">TOTAL</td>
+            <td style="padding:5px 6px;color:${obSide==='BUY'?'#4ade80':'#f87171'};text-align:right;">${totalQty}</td>
+            <td style="padding:5px 6px;color:var(--text);text-align:right;">₹${fmtInt(totalCost)}</td>
+            <td></td>
+          </tr>`;
+          html += '</tbody></table>';
+          resultsDiv.innerHTML = html;
+        };
+
+        // Allow Enter key to trigger calculate
+        ['ob-price','ob-pct','ob-symbol'].forEach(id => {
+          obWrap.querySelector('#'+id).addEventListener('keydown', e => {
+            if (e.key === 'Enter') obWrap.querySelector('#ob-calc-btn').click();
+          });
+        });
+
+        // Wrap agg table + order builder side by side
+        const aggRow = document.createElement('div');
+        aggRow.style.cssText = 'display:flex;gap:24px;align-items:flex-start;margin-bottom:28px;flex-wrap:wrap;';
+        aggWrap.style.marginBottom = '0';
+        aggWrap.style.flex = '1 1 auto';
+        aggRow.appendChild(aggWrap);
+        aggRow.appendChild(obWrap);
+        chContainer.appendChild(aggRow);
       })();
-      // ── End aggregate table ─────────────────────────────────────────────────
+      // ── End aggregate table + order builder ──────────────────────────────────
 
       // Render all clients in a vertical stack
       chData.clients.forEach(client => {
