@@ -2058,6 +2058,302 @@ function buildTableView(rows, kind) {
       };
       selBar.appendChild(addClientBtn);
 
+      // ── Stock Search ──────────────────────────────────────────────────────────
+      const stockSearchWrap = document.createElement('div');
+      stockSearchWrap.style.cssText = 'display:flex;align-items:center;gap:6px;';
+
+      const stockSearchInput = document.createElement('input');
+      stockSearchInput.type = 'text';
+      stockSearchInput.placeholder = '🔍 Search holding across accounts…';
+      stockSearchInput.id = 'ch-stock-search-input';
+      stockSearchInput.style.cssText = 'padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-size:12px;width:230px;outline:none;';
+
+      const stockSearchClear = document.createElement('button');
+      stockSearchClear.textContent = '✕';
+      stockSearchClear.title = 'Clear search';
+      stockSearchClear.style.cssText = 'display:none;padding:2px 7px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-dim);cursor:pointer;font-size:11px;';
+      stockSearchClear.onclick = () => {
+        stockSearchInput.value = '';
+        stockSearchClear.style.display = 'none';
+        renderStockSearchResults('');
+      };
+
+      stockSearchWrap.appendChild(stockSearchInput);
+      stockSearchWrap.appendChild(stockSearchClear);
+      selBar.appendChild(stockSearchWrap);
+
+      // Results panel (injected right after selBar, stays in place while user scrolls)
+      const stockSearchResultsPanel = document.createElement('div');
+      stockSearchResultsPanel.id = 'ch-stock-search-results';
+      stockSearchResultsPanel.style.cssText = 'display:none;margin:0 0 20px 0;border:1px solid var(--accent);border-radius:8px;background:var(--bg-card);padding:14px 16px;';
+
+      function renderStockSearchResults(query) {
+        const q = query.trim().toUpperCase();
+        if (!q) { stockSearchResultsPanel.style.display = 'none'; stockSearchResultsPanel.innerHTML = ''; return; }
+
+        // Find all holdings across all clients matching by symbol or name substring
+        const matches = []; // {client, holding}
+        chData.clients.forEach(client => {
+          (client.holdings || []).forEach(h => {
+            const symMatch  = h.sym.toUpperCase().includes(q);
+            const nameMatch = (h.name || h.sym || '').toUpperCase().includes(q);
+            if (symMatch || nameMatch) matches.push({ client, holding: h });
+          });
+        });
+
+        stockSearchResultsPanel.innerHTML = '';
+        stockSearchResultsPanel.style.display = 'block';
+
+        if (matches.length === 0) {
+          stockSearchResultsPanel.innerHTML = '<div style="color:var(--text-dim);font-size:13px;">No accounts hold a stock matching <strong style="color:var(--text);">' + query.trim() + '</strong>.</div>';
+          return;
+        }
+
+        // Header
+        const sym0 = matches[0].holding.sym;
+        const name0 = matches[0].holding.name || sym0;
+        const headerEl = document.createElement('div');
+        headerEl.style.cssText = 'font-size:13px;font-weight:700;color:var(--accent);margin-bottom:12px;';
+        const expandedRows = buildMatchRows();
+        headerEl.textContent = expandedRows.length + ' holding' + (expandedRows.length > 1 ? 's' : '') + ' in "' + q + '"';
+        stockSearchResultsPanel.appendChild(headerEl);
+
+        // Summary table
+        const tblWrap = document.createElement('div');
+        tblWrap.style.cssText = 'overflow-x:auto;';
+        const tbl = document.createElement('table');
+        tbl.style.cssText = 'border-collapse:collapse;font-size:12px;min-width:700px;width:100%;';
+
+        const cols = [
+          { label: 'Account',      key: 'account',  align: 'left'  },
+          { label: 'Symbol',       key: 'sym',      align: 'left'  },
+          { label: 'Shares',       key: 'shares',   align: 'right' },
+          { label: 'Avg Cost',     key: 'avgCost',  align: 'right' },
+          { label: 'Last Price',   key: 'lastPrice',align: 'right' },
+          { label: 'Value',        key: 'value',    align: 'right' },
+          { label: 'Wt %',        key: 'wt',       align: 'right' },
+          { label: 'P&L',         key: 'pl',       align: 'right' },
+          { label: 'P&L %',       key: 'plPct',    align: 'right' },
+          { label: 'Lots',         key: 'lots',     align: 'right' },
+        ];
+
+        // Sort state
+        let srchSortCol = null, srchSortDir = 1;
+
+        // Pre-compute row data for sorting.
+        // Consolidated accounts (hasIndQty) are EXPANDED into one row per person.
+        function buildMatchRows() {
+          const rows = [];
+          matches.forEach(({ client, holding: h }) => {
+            const lp = h.last_price || 0;
+            const hasIndQty = !!(client.ind_labels && client.ind_labels.length === 2);
+
+            if (hasIndQty && h.ind_qty) {
+              // Split into one row per person
+              client.ind_labels.forEach(label => {
+                const lk = label.toLowerCase();
+                const personShares = (h.ind_qty[lk] || 0);
+                if (personShares === 0) return;
+                const personCash = (client.ind_cash && client.ind_cash[lk]) || 0;
+                // Person's total portfolio = their cash + their share of each holding
+                let personTotalVal = personCash;
+                (client.holdings || []).forEach(hh => {
+                  const indQ = hh.ind_qty ? (hh.ind_qty[lk] || 0) : 0;
+                  personTotalVal += indQ * (hh.last_price || 0);
+                });
+                const val    = lp ? personShares * lp : null;
+                const pl     = lp ? (lp - h.avg_cost) * personShares : null;
+                const plPct  = lp && h.avg_cost ? (lp - h.avg_cost) / h.avg_cost * 100 : null;
+                const wt     = val && personTotalVal > 0 ? val / personTotalVal * 100 : null;
+                // Lots belonging to this person
+                const personLots = (h.lots || []).filter(l => !l.owner || l.owner === label);
+                let isLongTerm = false;
+                if (personLots.length > 0) {
+                  const oldest = personLots[0];
+                  if (oldest.date === 'Pre-FY25-26') { isLongTerm = true; }
+                  else { const dt = new Date(oldest.date.replace(/(\d+) (\w+) (\d+)/, '$2 $1 $3')); if (!isNaN(dt) && (Date.now() - dt) / 86400000 > 365) isLongTerm = true; }
+                }
+                // Synthetic holding for display
+                const ph = { ...h, shares: personShares, lots: personLots };
+                const displayClient = { ...client, name: label + ' (' + client.name + ')', id: client.id };
+                rows.push({ client: displayClient, h: ph, lp, val, pl, plPct, wt, isLongTerm,
+                  _sortVals: { account: label.toLowerCase(), sym: h.sym, shares: personShares,
+                    avgCost: h.avg_cost || 0, lastPrice: lp, value: val || 0,
+                    wt: wt || 0, pl: pl || 0, plPct: plPct || 0, lots: personLots.length }
+                });
+              });
+            } else {
+              // Standalone account — one row as usual
+              const val   = lp ? h.shares * lp : null;
+              const pl    = lp ? (lp - h.avg_cost) * h.shares : null;
+              const plPct = lp && h.avg_cost ? (lp - h.avg_cost) / h.avg_cost * 100 : null;
+              let clientTotalVal = parseFloat(client.cash) || 0;
+              (client.holdings || []).forEach(hh => { clientTotalVal += hh.shares * (hh.last_price || 0); });
+              const wt = val && clientTotalVal > 0 ? val / clientTotalVal * 100 : null;
+              const lots = h.lots || [];
+              let isLongTerm = false;
+              if (lots.length > 0) {
+                const oldest = lots[0];
+                if (oldest.date === 'Pre-FY25-26') { isLongTerm = true; }
+                else { const dt = new Date(oldest.date.replace(/(\d+) (\w+) (\d+)/, '$2 $1 $3')); if (!isNaN(dt) && (Date.now() - dt) / 86400000 > 365) isLongTerm = true; }
+              }
+              rows.push({ client, h, lp, val, pl, plPct, wt, isLongTerm,
+                _sortVals: { account: client.name.toLowerCase(), sym: h.sym, shares: h.shares,
+                  avgCost: h.avg_cost || 0, lastPrice: lp, value: val || 0,
+                  wt: wt || 0, pl: pl || 0, plPct: plPct || 0, lots: lots.length }
+              });
+            }
+          });
+          return rows;
+        }
+
+        function renderTableBody(rowData) {
+          tbody.innerHTML = '';
+          let totalShares = 0, totalValue = 0, totalPL = 0;
+
+          rowData.forEach((rd, idx) => {
+            const { client, h, lp, val, pl, plPct, wt, isLongTerm } = rd;
+            totalShares += h.shares;
+            if (val) totalValue += val;
+            if (pl)  totalPL   += pl;
+
+            const tr = document.createElement('tr');
+            tr.style.cssText = 'cursor:pointer;' + (idx % 2 === 0 ? '' : 'background:rgba(255,255,255,0.02);');
+            tr.onmouseenter = () => tr.style.background = 'rgba(var(--accent-rgb,100,160,255),0.08)';
+            tr.onmouseleave = () => tr.style.background = idx % 2 === 0 ? '' : 'rgba(255,255,255,0.02)';
+
+            const accountLabel = (isLongTerm ? '● ' : '') + client.name + ' (' + client.id + ')';
+            const cells = [
+              { key: 'account',   val: accountLabel, color: isLongTerm ? '#4caf50' : 'var(--accent)' },
+              { key: 'sym',       val: h.sym, color: 'var(--text)' },
+              { key: 'shares',    val: fmtInt(h.shares), color: 'var(--text)' },
+              { key: 'avgCost',   val: '₹' + (h.avg_cost ? h.avg_cost.toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2}) : '—') },
+              { key: 'lastPrice', val: lp ? '₹' + lp.toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2}) : '—' },
+              { key: 'value',     val: val ? '₹' + fmtInt(val) : '—' },
+              { key: 'wt',        val: wt !== null ? wt.toFixed(1) + '%' : '—', color: wt !== null ? (wt >= 10 ? '#ffb347' : 'var(--text)') : 'var(--text-dim)' },
+              { key: 'pl',        val: pl !== null ? (pl >= 0 ? '+' : '') + '₹' + fmtInt(Math.abs(pl)) : '—', color: pl === null ? 'var(--text-dim)' : pl >= 0 ? '#4caf50' : '#f44336' },
+              { key: 'plPct',     val: plPct !== null ? (plPct >= 0 ? '+' : '') + plPct.toFixed(2) + '%' : '—', color: plPct === null ? 'var(--text-dim)' : plPct >= 0 ? '#4caf50' : '#f44336' },
+              { key: 'lots',      val: (h.lots || []).length || '—' },
+            ];
+
+            cells.forEach(cell => {
+              const col = cols.find(c => c.key === cell.key);
+              const td = document.createElement('td');
+              td.style.cssText = `text-align:${col.align};padding:5px 10px;border-bottom:1px solid var(--border);color:${cell.color || 'var(--text)'};white-space:nowrap;`;
+              td.textContent = cell.val;
+              tr.appendChild(td);
+            });
+
+            tbody.appendChild(tr);
+
+            // Lot detail sub-rows
+            if (h.lots && h.lots.length > 0) {
+              const lotsTr = document.createElement('tr');
+              lotsTr.style.display = 'none';
+              lotsTr.id = 'ch-search-lots-' + client.id + '-' + h.sym;
+              const lotsTd = document.createElement('td');
+              lotsTd.colSpan = cols.length;
+              lotsTd.style.cssText = 'padding:0 10px 10px 30px;border-bottom:1px solid var(--border);background:rgba(0,0,0,0.3);';
+              const lotsHtml = h.lots.map(l => {
+                const days = l.date && l.date !== 'Pre-FY25-26'
+                  ? Math.floor((Date.now() - new Date(l.date.replace(/(\d+) (\w+) (\d+)/, '$2 $1 $3'))) / 86400000) : null;
+                const ownerTag = l.owner ? ` <span style="color:${l.owner==='Subu'||l.owner==='Varsha'?'#60a0ff':'#ff9f60'};font-size:10px;">${l.owner}</span>` : '';
+                const ltDot = days !== null && days > 365 ? ' <span style="color:#4caf50;font-size:10px;">●</span>' : (l.date === 'Pre-FY25-26' ? ' <span style="color:#4caf50;font-size:10px;">●</span>' : '');
+                return `<span style="color:var(--text-dim);font-size:11px;margin-right:16px;">${l.date}${ownerTag}${ltDot}: ${fmtInt(l.qty)} sh @ ₹${l.rate ? l.rate.toFixed(2) : '0'} ${days !== null ? '(' + days + 'd)' : ''}</span>`;
+              }).join('');
+              lotsTd.innerHTML = '<div style="padding-top:6px;">' + lotsHtml + '</div>';
+              lotsTr.appendChild(lotsTd);
+              tbody.appendChild(lotsTr);
+
+              tr.onclick = () => {
+                const ltr = document.getElementById('ch-search-lots-' + client.id + '-' + h.sym);
+                if (!ltr) return;
+                if (ltr.style.display !== 'none') {
+                  ltr.style.display = 'none';
+                  const anchor = document.getElementById('ch-client-' + client.id);
+                  if (anchor) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else { ltr.style.display = ''; }
+              };
+            } else {
+              tr.onclick = () => {
+                const anchor = document.getElementById('ch-client-' + client.id);
+                if (anchor) anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              };
+            }
+          });
+
+          // Totals row
+          if (rowData.length > 1) {
+            const totTr = document.createElement('tr');
+            totTr.style.cssText = 'background:rgba(255,255,255,0.06);font-weight:700;border-top:2px solid var(--border);';
+            cols.forEach(col => {
+              const td = document.createElement('td');
+              td.style.cssText = `text-align:${col.align};padding:6px 10px;color:var(--text);white-space:nowrap;`;
+              if (col.key === 'account') td.textContent = 'TOTAL (' + rowData.length + ' holdings)';
+              else if (col.key === 'shares') td.textContent = fmtInt(totalShares);
+              else if (col.key === 'value') td.textContent = totalValue ? '₹' + fmtInt(totalValue) : '—';
+              else if (col.key === 'wt') td.textContent = '';
+              else if (col.key === 'pl') { td.textContent = totalPL ? (totalPL >= 0 ? '+' : '') + '₹' + fmtInt(Math.abs(totalPL)) : '—'; td.style.color = totalPL >= 0 ? '#4caf50' : '#f44336'; }
+              else td.textContent = '';
+              totTr.appendChild(td);
+            });
+            tbody.appendChild(totTr);
+          }
+        }
+
+        // thead with sort
+        const thead = document.createElement('thead');
+        const hrow = document.createElement('tr');
+        cols.forEach(c => {
+          const th = document.createElement('th');
+          th.style.cssText = `text-align:${c.align};padding:5px 10px;background:rgba(255,255,255,0.06);color:var(--text-dim);border-bottom:2px solid var(--border);white-space:nowrap;font-size:11px;cursor:pointer;user-select:none;`;
+          th.onclick = () => {
+            if (srchSortCol === c.key) srchSortDir = -srchSortDir;
+            else { srchSortCol = c.key; srchSortDir = 1; }
+            // Update header indicators
+            hrow.querySelectorAll('th').forEach((t, i) => {
+              const col = cols[i];
+              t.textContent = col.label + (srchSortCol === col.key ? (srchSortDir === 1 ? ' ▲' : ' ▼') : ' ⇅');
+            });
+            const sorted = [...buildMatchRows()].sort((a, b) => {
+              const va = a._sortVals[srchSortCol], vb = b._sortVals[srchSortCol];
+              return (va < vb ? -1 : va > vb ? 1 : 0) * srchSortDir;
+            });
+            renderTableBody(sorted);
+          };
+          th.textContent = c.label + ' ⇅';
+          hrow.appendChild(th);
+        });
+        thead.appendChild(hrow);
+        tbl.appendChild(thead);
+
+        // tbody
+        const tbody = document.createElement('tbody');
+        tbl.appendChild(tbody);
+        renderTableBody(expandedRows);
+
+        tblWrap.appendChild(tbl);
+        stockSearchResultsPanel.appendChild(tblWrap);
+
+        // Hint
+        const hint = document.createElement('div');
+        hint.style.cssText = 'margin-top:8px;font-size:11px;color:var(--text-dim);';
+        hint.textContent = 'Click a row to expand lot details and jump to that account ↓';
+        stockSearchResultsPanel.appendChild(hint);
+      }
+
+      let stockSearchTimer = null;
+      stockSearchInput.addEventListener('input', () => {
+        const val = stockSearchInput.value;
+        stockSearchClear.style.display = val ? '' : 'none';
+        clearTimeout(stockSearchTimer);
+        stockSearchTimer = setTimeout(() => renderStockSearchResults(val), 220);
+      });
+      stockSearchInput.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { stockSearchInput.value = ''; stockSearchClear.style.display = 'none'; renderStockSearchResults(''); }
+      });
+      // ── End Stock Search ──────────────────────────────────────────────────────
+
       // Download CSV button
       const dlBtn = document.createElement('button');
       dlBtn.textContent = '⬇ Download CSV';
@@ -2105,6 +2401,7 @@ function buildTableView(rows, kind) {
       selBar.appendChild(dlBtn);
 
       chContainer.appendChild(selBar);
+      chContainer.appendChild(stockSearchResultsPanel);
 
       // ── Aggregate Account Value & Cash Holdings table ──────────────────────
       (function buildAggTable() {
