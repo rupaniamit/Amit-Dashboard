@@ -1301,7 +1301,7 @@ function buildTableView(rows, kind) {
 
   } else if (kind === 'client_holdings') {
     // ---- Client Holdings — multi-client portfolio tracker ----
-    const CH_KEY = 'client_holdings_v63';
+    const CH_KEY = 'client_holdings_v64';
 
     // Seed data: computed from TradeDetailsAndSummary_N024487_2026_27_VINOD_BHATIA.csv
     // avg_cost = weighted average of all buy trades; shares = net open qty
@@ -2594,10 +2594,78 @@ function buildTableView(rows, kind) {
           obWrap.querySelector('#ob-buy-btn').style.color = 'var(--text-dim)';
         };
 
+        // Order builder state
+        let obRows = [], obSortCol = 'qty', obSortDir = -1;
+
+        function obRender() {
+          const resultsDiv = obWrap.querySelector('#ob-results');
+          if (!obRows.length) return;
+          const price = parseFloat(obWrap.querySelector('#ob-price').value);
+
+          let sorted = [...obRows].filter(r => r.qty > 0);
+          sorted.sort((a, b) => {
+            let va = a[obSortCol], vb = b[obSortCol];
+            if (typeof va === 'string') { va = va.toLowerCase(); vb = (vb||'').toLowerCase(); }
+            return va < vb ? obSortDir : va > vb ? -obSortDir : 0;
+          });
+
+          const totalQty  = sorted.reduce((s, r) => s + r.qty, 0);
+          const totalCost = sorted.reduce((s, r) => s + r.cost, 0);
+
+          const sym = obWrap.querySelector('#ob-symbol').value.trim().toUpperCase();
+          const pct = obWrap.querySelector('#ob-pct').value;
+          const qColor = obSide === 'BUY' ? '#4ade80' : '#f87171';
+
+          const thStyle = (col, align) => {
+            const active = obSortCol === col;
+            const arrow  = active ? (obSortDir === -1 ? ' ▼' : ' ▲') : '';
+            return `style="text-align:${align};padding:4px 6px;color:${active?'var(--text)':'var(--text-dim)'};border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;" data-col="${col}"`;
+          };
+
+          let html = `<div style="font-size:11px;color:var(--text-dim);margin-bottom:6px;">${sym||'—'} · ${obSide} @ ₹${price.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})} · ${pct}% position</div>`;
+          html += `<table id="ob-tbl" style="border-collapse:collapse;font-size:11px;width:100%;"><thead><tr>
+            <th ${thStyle('name','left')}>Account${obSortCol==='name'?(obSortDir===-1?' ▼':' ▲'):''}</th>
+            <th ${thStyle('id','left')}>ID${obSortCol==='id'?(obSortDir===-1?' ▼':' ▲'):''}</th>
+            <th ${thStyle('qty','right')}>Qty${obSortCol==='qty'?(obSortDir===-1?' ▼':' ▲'):''}</th>
+            <th ${thStyle('cost','right')}>Amount${obSortCol==='cost'?(obSortDir===-1?' ▼':' ▲'):''}</th>
+            <th style="text-align:left;padding:4px 6px;color:var(--text-dim);border-bottom:1px solid var(--border);">Note</th>
+          </tr></thead><tbody>`;
+
+          sorted.forEach((r, i) => {
+            const alertColor = r.alert.startsWith('⚠') ? '#f87171' : '#fbbf24';
+            const label = r.name.length > 18 ? r.name.slice(0,17)+'…' : r.name;
+            html += `<tr style="background:${i%2===0?'transparent':'rgba(255,255,255,0.02)'}">
+              <td style="padding:4px 6px;color:var(--text);white-space:nowrap;">${label}</td>
+              <td style="padding:4px 6px;color:var(--text-dim);white-space:nowrap;font-size:10px;">${r.id}</td>
+              <td style="padding:4px 6px;color:${qColor};text-align:right;font-weight:700;">${r.qty}</td>
+              <td style="padding:4px 6px;color:var(--text);text-align:right;">₹${fmtInt(r.cost)}</td>
+              <td style="padding:4px 6px;color:${alertColor};white-space:nowrap;font-size:10px;">${r.alert}</td>
+            </tr>`;
+          });
+
+          html += `<tr style="font-weight:700;border-top:2px solid var(--border);">
+            <td style="padding:5px 6px;color:var(--text);" colspan="2">TOTAL</td>
+            <td style="padding:5px 6px;color:${qColor};text-align:right;">${totalQty}</td>
+            <td style="padding:5px 6px;color:var(--text);text-align:right;">₹${fmtInt(totalCost)}</td>
+            <td></td>
+          </tr></tbody></table>`;
+
+          resultsDiv.innerHTML = html;
+
+          // Wire sort clicks
+          resultsDiv.querySelectorAll('th[data-col]').forEach(th => {
+            th.onclick = () => {
+              const col = th.dataset.col;
+              if (obSortCol === col) obSortDir = -obSortDir;
+              else { obSortCol = col; obSortDir = col === 'name' || col === 'id' ? 1 : -1; }
+              obRender();
+            };
+          });
+        }
+
         obWrap.querySelector('#ob-calc-btn').onclick = () => {
           const price = parseFloat(obWrap.querySelector('#ob-price').value);
           const pct   = parseFloat(obWrap.querySelector('#ob-pct').value);
-          const sym   = obWrap.querySelector('#ob-symbol').value.trim().toUpperCase();
           const resultsDiv = obWrap.querySelector('#ob-results');
 
           if (!price || !pct || price <= 0 || pct <= 0) {
@@ -2607,66 +2675,54 @@ function buildTableView(rows, kind) {
 
           const lcPrice = (DATA.client_prices || {})['LIQUIDCASE'] || (DATA.client_prices || {})['544089'] || 117;
 
-          const rows = chData.clients.map(c => {
-            let totalMv = 0, lcVal = 0, lcShares = 0, cashRaw = parseFloat(c.cash) || 0;
-            c.holdings.forEach(h => {
-              const mv = h.shares * (h.last_price || 0);
-              totalMv += mv;
-              if (h.sym === 'LIQUIDCASE' || h.sym === '544089') { lcVal = mv; lcShares = h.shares; }
-            });
-            const totalAcct = totalMv + cashRaw;
-            const targetAmt = totalAcct * (pct / 100);
-            const qty = Math.floor(targetAmt / price);
-            const cost = qty * price;
+          obRows = [];
+          chData.clients.forEach(c => {
+            const isConsolidated = !!(c.ind_labels && c.ind_labels.length === 2);
 
-            let alert = '';
-            let lcSell = 0;
-            if (obSide === 'BUY' && qty > 0) {
-              if (cost > cashRaw) {
-                const shortfall = cost - cashRaw;
-                lcSell = Math.ceil(shortfall / lcPrice);
-                if (lcSell > lcShares) {
-                  alert = '⚠ Insufficient funds (even after selling all Liquidcase)';
-                  lcSell = 0;
-                } else {
-                  alert = `Sell ${lcSell} LC first`;
+            if (isConsolidated) {
+              // Split into individual rows per person
+              c.ind_labels.forEach(person => {
+                const pKey = person.toLowerCase();
+                const pCash = parseFloat((c.ind_cash || {})[pKey]) || 0;
+                let pMv = 0, pLcVal = 0, pLcShares = 0;
+                c.holdings.forEach(h => {
+                  const pQty = (h.ind_qty || {})[pKey] || 0;
+                  const lp = h.last_price || 0;
+                  const mv = pQty * lp;
+                  pMv += mv;
+                  if (h.sym === 'LIQUIDCASE' || h.sym === '544089') { pLcVal = mv; pLcShares = pQty; }
+                });
+                const totalAcct = pMv + pCash;
+                const qty = Math.floor(totalAcct * (pct / 100) / price);
+                const cost = qty * price;
+                let alert = '', lcSell = 0;
+                if (obSide === 'BUY' && qty > 0 && cost > pCash) {
+                  lcSell = Math.ceil((cost - pCash) / lcPrice);
+                  alert = lcSell > pLcShares ? '⚠ Insufficient' : `Sell ${lcSell} LC first`;
                 }
+                obRows.push({ name: person, id: c.id, totalAcct, qty, cost, cash: pCash, lcShares: pLcShares, alert });
+              });
+            } else {
+              let totalMv = 0, lcVal = 0, lcShares = 0, cashRaw = parseFloat(c.cash) || 0;
+              c.holdings.forEach(h => {
+                const mv = h.shares * (h.last_price || 0);
+                totalMv += mv;
+                if (h.sym === 'LIQUIDCASE' || h.sym === '544089') { lcVal = mv; lcShares = h.shares; }
+              });
+              const totalAcct = totalMv + cashRaw;
+              const qty = Math.floor(totalAcct * (pct / 100) / price);
+              const cost = qty * price;
+              let alert = '', lcSell = 0;
+              if (obSide === 'BUY' && qty > 0 && cost > cashRaw) {
+                lcSell = Math.ceil((cost - cashRaw) / lcPrice);
+                alert = lcSell > lcShares ? '⚠ Insufficient' : `Sell ${lcSell} LC first`;
               }
+              obRows.push({ name: c.name, id: c.id, totalAcct, qty, cost, cash: cashRaw, lcShares, alert });
             }
-            return { name: c.name, id: c.id, totalAcct, targetAmt, qty, cost, cash: cashRaw, lcShares, lcSell, alert };
           });
 
-          // Build results table
-          let html = `<div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">${sym || '—'} · ${obSide} @ ₹${price.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})} · ${pct}% position</div>`;
-          html += `<table style="border-collapse:collapse;font-size:11px;width:100%;">
-            <thead><tr>
-              <th style="text-align:left;padding:4px 6px;color:var(--text-dim);border-bottom:1px solid var(--border);white-space:nowrap;">Account</th>
-              <th style="text-align:right;padding:4px 6px;color:var(--text-dim);border-bottom:1px solid var(--border);">Qty</th>
-              <th style="text-align:right;padding:4px 6px;color:var(--text-dim);border-bottom:1px solid var(--border);">Amount</th>
-              <th style="text-align:left;padding:4px 6px;color:var(--text-dim);border-bottom:1px solid var(--border);">Note</th>
-            </tr></thead><tbody>`;
-
-          let totalQty = 0, totalCost = 0;
-          rows.forEach((r, i) => {
-            if (r.qty === 0) return;
-            totalQty += r.qty; totalCost += r.cost;
-            const alertColor = r.alert.startsWith('⚠') ? '#f87171' : '#fbbf24';
-            html += `<tr style="background:${i%2===0?'transparent':'rgba(255,255,255,0.02)'}">
-              <td style="padding:4px 6px;color:var(--text);white-space:nowrap;">${r.name.length > 16 ? r.name.slice(0,15)+'…' : r.name}</td>
-              <td style="padding:4px 6px;color:${obSide==='BUY'?'#4ade80':'#f87171'};text-align:right;font-weight:700;">${r.qty}</td>
-              <td style="padding:4px 6px;color:var(--text);text-align:right;">₹${fmtInt(r.cost)}</td>
-              <td style="padding:4px 6px;color:${alertColor};white-space:nowrap;">${r.alert}</td>
-            </tr>`;
-          });
-
-          html += `<tr style="font-weight:700;border-top:1px solid var(--border);">
-            <td style="padding:5px 6px;color:var(--text);">TOTAL</td>
-            <td style="padding:5px 6px;color:${obSide==='BUY'?'#4ade80':'#f87171'};text-align:right;">${totalQty}</td>
-            <td style="padding:5px 6px;color:var(--text);text-align:right;">₹${fmtInt(totalCost)}</td>
-            <td></td>
-          </tr>`;
-          html += '</tbody></table>';
-          resultsDiv.innerHTML = html;
+          obSortCol = 'qty'; obSortDir = -1;
+          obRender();
         };
 
         // Allow Enter key to trigger calculate
