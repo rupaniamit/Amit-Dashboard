@@ -1186,9 +1186,9 @@ function buildTableView(rows, kind) {
       `;
       container.appendChild(toolbar);
 
-      // Table wrapper
+      // Table wrapper — overflow-y:auto + max-height needed for position:sticky on thead to work
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'overflow-x:auto;padding:0 0 60px 0;';
+      wrap.style.cssText = `overflow-x:auto;overflow-y:auto;max-height:calc(100vh - var(--sticky-offset, 0px) - 120px);`;
 
       const tbl = document.createElement('table');
       tbl.style.cssText = 'width:100%;border-collapse:collapse;font-size:12px;';
@@ -1196,13 +1196,13 @@ function buildTableView(rows, kind) {
       // Header
       const thead = document.createElement('thead');
       const hr = document.createElement('tr');
-      hr.style.cssText = 'position:sticky;top:0;background:var(--bg-card);z-index:5;';
+      hr.style.cssText = '';
       IDEA_COLS.forEach(col => {
         const th = document.createElement('th');
         const isActive = ideasSortCol === col.key;
         const arrow = isActive ? (ideasSortAsc ? ' ▲' : ' ▼') : '';
         th.textContent = col.label + arrow;
-        th.style.cssText = `padding:7px 8px;text-align:left;font-size:11px;font-weight:700;color:${isActive?'var(--accent)':'var(--text-dim)'};border-bottom:1px solid var(--border);cursor:pointer;white-space:nowrap;width:${col.w};min-width:${col.w};`;
+        th.style.cssText = `position:sticky;top:0;z-index:5;background:var(--bg);padding:7px 8px;text-align:left;font-size:11px;font-weight:700;color:${isActive?'var(--accent)':'var(--text-dim)'};border-bottom:1px solid var(--border);cursor:pointer;white-space:nowrap;width:${col.w};min-width:${col.w};`;
         th.dataset.col = col.key;
         th.addEventListener('click', () => {
           if (ideasSortCol === col.key) ideasSortAsc = !ideasSortAsc;
@@ -1213,7 +1213,7 @@ function buildTableView(rows, kind) {
       });
       // Delete col header
       const thDel = document.createElement('th');
-      thDel.style.cssText = 'padding:7px 4px;width:28px;min-width:28px;border-bottom:1px solid var(--border);';
+      thDel.style.cssText = 'position:sticky;top:0;z-index:5;background:var(--bg);padding:7px 4px;width:28px;min-width:28px;border-bottom:1px solid var(--border);';
       hr.appendChild(thDel);
       thead.appendChild(hr);
       tbl.appendChild(thead);
@@ -1302,7 +1302,7 @@ function buildTableView(rows, kind) {
 
   } else if (kind === 'client_holdings') {
     // ---- Client Holdings — multi-client portfolio tracker ----
-    const CH_KEY = 'client_holdings_v88';
+    const CH_KEY = 'client_holdings_v89';
 
     // Seed data: computed from TradeDetailsAndSummary_N024487_2026_27_VINOD_BHATIA.csv
     // avg_cost = weighted average of all buy trades; shares = net open qty
@@ -1579,7 +1579,7 @@ function buildTableView(rows, kind) {
           { sym: '506854', name: 'Tanfac Industries Ltd', shares: 32, avg_cost: 2945.27, last_price: 0, lots: [{"date":"05 Aug 2026","qty":32,"rate":3005.0,"amount":96160.0}] },
           { sym: 'AEROFLEX', name: 'Aeroflex Industries Limited', shares: 3914, avg_cost: 305.08, last_price: 0, lots: [{"date":"19 Feb 2026","qty":1530,"rate":231.36,"amount":353981.16},{"date":"01 Apr 2026","qty":470,"rate":251.75,"amount":118322.5},{"date":"23 Apr 2026","qty":510,"rate":298.4,"amount":152185.23},{"date":"07 May 2026","qty":592,"rate":375.63,"amount":222373.5},{"date":"29 Jun 2026","qty":9,"rate":451.0,"amount":4059.0},{"date":"07 Jul 2026","qty":363,"rate":440.69,"amount":159970.65},{"date":"09 Jul 2026","qty":440,"rate":416.3,"amount":183172.0}] },
           { sym: 'CNL', name: 'Creative Newtech', shares: 804, avg_cost: 1123.99, last_price: 0, lots: [{"date":"31 Jul 2026","qty":66,"rate":990.0,"amount":65340.0},{"date":"04 Aug 2026","qty":104,"rate":990.0,"amount":102960.0},{"date":"05 Aug 2026","qty":200,"rate":1132.23,"amount":226445.25},{"date":"13 Aug 2026","qty":176,"rate":1224.15,"amount":215450.75},{"date":"09 Sep 2026","qty":98,"rate":1150.0,"amount":112700.0},{"date":"16 Nov 2026","qty":74,"rate":1410.6,"amount":104384.4},{"date":"17 Nov 2026","qty":86,"rate":1410.6,"amount":121311.6}] },
-          { sym: 'GOLDIAM', name: 'Goldiam International Limited', shares: 2973, avg_cost: 234.26, last_price: 0, lots: [{"date":"01 Apr 2026","qty":2230,"rate":283.67,"amount":632582.95},{"date":"10 Jul 2026","qty":743,"rate":0,"amount":0}] },
+          { sym: 'GOLDIAM', name: 'Goldiam International Limited', shares: 2973, avg_cost: 212.78, last_price: 0, lots: [{"date":"01 Apr 2026","qty":2230,"rate":283.67,"amount":632582.95},{"date":"10 Jul 2026","qty":743,"rate":0,"amount":0}] },
 
           { sym: 'HBLENGINE', name: 'HBL Engineering Ltd', shares: 573, avg_cost: 460.05, last_price: 0, lots: [{"date":"21 Nov 2025","qty":78,"rate":902.39,"amount":70386.65},{"date":"26 Nov 2025","qty":155,"rate":877.33,"amount":135986.03},{"date":"04 Dec 2025","qty":168,"rate":827.10,"amount":138953.07},{"date":"12 Dec 2025","qty":172,"rate":812.06,"amount":139674.90}] },
           { sym: 'SHAILY', name: 'Shaily Engineering Plastics Ltd', shares: 663, avg_cost: 776.47, last_price: 0, lots: [{"date":"05 Jul 2024","qty":22,"rate":882.00,"amount":19404.00},{"date":"31 Jul 2024","qty":120,"rate":861.00,"amount":103320.00},{"date":"05 Aug 2024","qty":200,"rate":811.40,"amount":162280.00},{"date":"03 Dec 2025","qty":65,"rate":2506.47,"amount":162920.47},{"date":"19 Dec 2025","qty":58,"rate":2306.86,"amount":133797.97},{"date":"12 Jan 2026","qty":68,"rate":2206.61,"amount":150049.27},{"date":"21 Jan 2026","qty":64,"rate":2018.75,"amount":129200.19},{"date":"13 Feb 2026","qty":66,"rate":1954.97,"amount":129027.85}] },
@@ -1649,7 +1649,7 @@ function buildTableView(rows, kind) {
           { sym: '506854', name: 'Tanfac Industries Ltd', shares: 18, avg_cost: 2949.53, last_price: 0, lots: [{"date":"29 Jul 2026","qty":4,"rate":2942.34,"amount":11769.36},{"date":"05 Aug 2026","qty":14,"rate":3005.0,"amount":42070.0}] },
           { sym: 'AEROFLEX', name: 'Aeroflex Industries Limited', shares: 1692, avg_cost: 323.23, last_price: 0, lots: [{"date":"19 Feb 2026","qty":500,"rate":231.15,"amount":115575.0},{"date":"01 Apr 2026","qty":192,"rate":251.8,"amount":48345.6},{"date":"23 Apr 2026","qty":222,"rate":298.6,"amount":66289.2},{"date":"07 May 2026","qty":244,"rate":376.0,"amount":91744.0},{"date":"11 May 2026","qty":188,"rate":400.1,"amount":75218.8},{"date":"29 Jun 2026","qty":162,"rate":451.0,"amount":73062.0},{"date":"09 Jul 2026","qty":184,"rate":416.69,"amount":76670.3}] },
           { sym: 'CNL', name: 'Creative Newtech', shares: 356, avg_cost: 1122.27, last_price: 0, lots: [{"date":"29 Jul 2026","qty":2,"rate":1000.1,"amount":2000.2},{"date":"31 Jul 2026","qty":40,"rate":990.0,"amount":39600.0},{"date":"04 Aug 2026","qty":38,"rate":990.0,"amount":37620.0},{"date":"05 Aug 2026","qty":88,"rate":1130.5,"amount":99483.6},{"date":"13 Aug 2026","qty":76,"rate":1225.17,"amount":93112.9},{"date":"09 Sep 2026","qty":44,"rate":1150.0,"amount":50600.0},{"date":"16 Nov 2026","qty":68,"rate":1410.7,"amount":95927.6}] },
-          { sym: 'GOLDIAM', name: 'Goldiam International Limited', shares: 1212, avg_cost: 380.93, last_price: 0, lots: [{"date":"10 Feb 2025","qty":255,"rate":469.95,"amount":119837.25},{"date":"19 Feb 2025","qty":330,"rate":356.00,"amount":117480.00},{"date":"6 Mar 2025","qty":154,"rate":390.49,"amount":60135.46},{"date":"1 Apr 2026","qty":170,"rate":287.13,"amount":48812.10},{"date":"10 Jul 2026","qty":303,"rate":0,"amount":0}] },
+          { sym: 'GOLDIAM', name: 'Goldiam International Limited', shares: 1212, avg_cost: 285.70, last_price: 0, lots: [{"date":"10 Feb 2025","qty":255,"rate":469.95,"amount":119837.25},{"date":"19 Feb 2025","qty":330,"rate":356.00,"amount":117480.00},{"date":"6 Mar 2025","qty":154,"rate":390.49,"amount":60135.46},{"date":"1 Apr 2026","qty":170,"rate":287.13,"amount":48812.10},{"date":"10 Jul 2026","qty":303,"rate":0,"amount":0}] },
           { sym: 'HBLENGINE', name: 'HBL Engineering Limited', shares: 123, avg_cost: 804.99, last_price: 0, lots: [{"date":"4 Dec 2025","qty":55,"rate":827.10,"amount":45490.50},{"date":"9 Dec 2025","qty":68,"rate":787.10,"amount":53522.80}] },
 
           { sym: 'SAMBHV',   name: 'Sambhv Steel Tubes Ltd',           shares: 2064,   avg_cost: 177.18,  last_price: 0, lots: [{"date":"27 Nov 2026","qty":2064,"rate":177.18,"amount":365691.81}] },
@@ -1683,7 +1683,7 @@ function buildTableView(rows, kind) {
           { sym: '506854', name: 'Tanfac Industries Ltd', shares: 24, avg_cost: 2953.22, last_price: 0, lots: [{"date":"29 Jul 2026","qty":4,"rate":2946.5,"amount":11786.0},{"date":"05 Aug 2026","qty":20,"rate":3005.0,"amount":60100.0}] },
           { sym: 'AEROFLEX', name: 'Aeroflex Industries Limited', shares: 2124, avg_cost: 307.45, last_price: 0, lots: [{"date":"19 Feb 2026","qty":1010,"rate":231.9,"amount":234219.0},{"date":"23 Apr 2026","qty":306,"rate":298.71,"amount":91406.25},{"date":"07 May 2026","qty":356,"rate":376.8,"amount":134140.8},{"date":"11 May 2026","qty":208,"rate":400.1,"amount":83220.8},{"date":"07 Jul 2026","qty":244,"rate":451.0,"amount":110044.0}] },
           { sym: 'CNL', name: 'Creative Newtech', shares: 506, avg_cost: 1121.43, last_price: 0, lots: [{"date":"29 Jul 2026","qty":8,"rate":1000.1,"amount":8000.8},{"date":"31 Jul 2026","qty":75,"rate":990.0,"amount":74250.0},{"date":"04 Aug 2026","qty":37,"rate":990.0,"amount":36630.0},{"date":"05 Aug 2026","qty":124,"rate":1136.47,"amount":140922.15},{"date":"13 Aug 2026","qty":108,"rate":1229.4,"amount":132775.35},{"date":"09 Sep 2026","qty":60,"rate":1150.0,"amount":69000.0},{"date":"17 Nov 2026","qty":94,"rate":1410.2,"amount":132558.8}] },
-          { sym: 'GOLDIAM', name: 'Goldiam International Limited', shares: 1808, avg_cost: 414.33, last_price: 0, lots: [{"date":"10 Feb 2025","qty":405,"rate":470.30,"amount":190471.50},{"date":"19 Feb 2025","qty":405,"rate":368.94,"amount":149420.70},{"date":"20 Mar 2025","qty":290,"rate":420.07,"amount":121820.30},{"date":"27 Nov 2025","qty":256,"rate":391.09,"amount":100119.04},{"date":"10 Jul 2026","qty":452,"rate":0,"amount":0}] },
+          { sym: 'GOLDIAM', name: 'Goldiam International Limited', shares: 1808, avg_cost: 310.75, last_price: 0, lots: [{"date":"10 Feb 2025","qty":405,"rate":470.30,"amount":190471.50},{"date":"19 Feb 2025","qty":405,"rate":368.94,"amount":149420.70},{"date":"20 Mar 2025","qty":290,"rate":420.07,"amount":121820.30},{"date":"27 Nov 2025","qty":256,"rate":391.09,"amount":100119.04},{"date":"10 Jul 2026","qty":452,"rate":0,"amount":0}] },
           { sym: 'HBLENGINE', name: 'HBL Engineering Limited', shares: 493, avg_cost: 844.02, last_price: 0, lots: [{"date":"21 Nov 2025","qty":20,"rate":902.39,"amount":18047.80},{"date":"26 Nov 2025","qty":110,"rate":877.33,"amount":96506.30},{"date":"2 Dec 2025","qty":125,"rate":852.27,"amount":106533.75},{"date":"4 Dec 2025","qty":116,"rate":827.10,"amount":95943.60},{"date":"12 Dec 2025","qty":122,"rate":812.06,"amount":99071.32}] },
 
           { sym: 'SAMBHV',   name: 'Sambhv Steel Tubes Ltd',           shares: 2848,   avg_cost: 177.4,  last_price: 0, lots: [{"date":"27 Nov 2026","qty":2848,"rate":177.4,"amount":505226.78}] },
@@ -1718,7 +1718,7 @@ function buildTableView(rows, kind) {
           { sym: '506854', name: 'Tanfac Industries Ltd', shares: 51, avg_cost: 2953.2, last_price: 0, lots: [{"date":"05 Aug 2026","qty":51,"rate":3005.0,"amount":153255.0}] },
           { sym: 'AEROFLEX', name: 'Aeroflex Industries Limited', shares: 4760, avg_cost: 300.03, last_price: 0, lots: [{"date":"19 Feb 2026","qty":2420,"rate":231.9,"amount":561198.0},{"date":"23 Apr 2026","qty":792,"rate":298.65,"amount":236530.34},{"date":"07 May 2026","qty":916,"rate":377.07,"amount":345394.85},{"date":"07 Jul 2026","qty":632,"rate":451.0,"amount":285032.0}] },
           { sym: 'CNL', name: 'Creative Newtech', shares: 1280, avg_cost: 1120.25, last_price: 0, lots: [{"date":"29 Jul 2026","qty":16,"rate":1000.1,"amount":16001.6},{"date":"30 Jul 2026","qty":107,"rate":989.9,"amount":105919.1},{"date":"31 Jul 2026","qty":72,"rate":990.0,"amount":71280.0},{"date":"04 Aug 2026","qty":91,"rate":990.0,"amount":90090.0},{"date":"05 Aug 2026","qty":316,"rate":1136.46,"amount":359120.0},{"date":"13 Aug 2026","qty":278,"rate":1208.22,"amount":335884.95},{"date":"09 Sep 2026","qty":156,"rate":1150.0,"amount":179400.0},{"date":"16 Nov 2026","qty":244,"rate":1410.8,"amount":344235.2}] },
-          { sym: 'GOLDIAM', name: 'Goldiam International Limited', shares: 5153, avg_cost: 289.00, last_price: 0, lots: [{"date":"1 Apr 2026","qty":3865,"rate":289.00,"amount":1116985.00},{"date":"10 Jul 2026","qty":1288,"rate":0,"amount":0}] },
+          { sym: 'GOLDIAM', name: 'Goldiam International Limited', shares: 5153, avg_cost: 216.76, last_price: 0, lots: [{"date":"1 Apr 2026","qty":3865,"rate":289.00,"amount":1116985.00},{"date":"10 Jul 2026","qty":1288,"rate":0,"amount":0}] },
           { sym: 'HBLENGINE', name: 'HBL Engineering Limited', shares: 984, avg_cost: 835.07, last_price: 0, lots: [{"date":"26 Nov 2025","qty":94,"rate":877.33,"amount":82468.82},{"date":"2 Dec 2025","qty":302,"rate":852.27,"amount":257385.54},{"date":"4 Dec 2025","qty":290,"rate":827.10,"amount":239859.00},{"date":"12 Dec 2025","qty":298,"rate":812.06,"amount":241993.88}] },
 
           { sym: 'SAMBHV',   name: 'Sambhv Steel Tubes Ltd',           shares: 7372,   avg_cost: 177.75,  last_price: 0, lots: [{"date":"27 Nov 2026","qty":7372,"rate":177.75,"amount":1310360.37}] },
@@ -1751,7 +1751,7 @@ function buildTableView(rows, kind) {
           { sym: '506854', name: 'Tanfac Industries Ltd', shares: 16, avg_cost: 2953.86, last_price: 0, lots: [{"date":"29 Jul 2026","qty":4,"rate":2947.84,"amount":11791.36},{"date":"05 Aug 2026","qty":12,"rate":3005.0,"amount":36060.0}] },
           { sym: 'AEROFLEX', name: 'Aeroflex Industries Limited', shares: 1475, avg_cost: 323.6, last_price: 0, lots: [{"date":"19 Feb 2026","qty":595,"rate":232.15,"amount":138129.25},{"date":"23 Apr 2026","qty":190,"rate":298.93,"amount":56796.7},{"date":"07 May 2026","qty":204,"rate":378.1,"amount":77132.4},{"date":"11 May 2026","qty":158,"rate":400.1,"amount":63215.8},{"date":"07 Jul 2026","qty":152,"rate":451.0,"amount":68552.0},{"date":"09 Jul 2026","qty":176,"rate":417.56,"amount":73491.2}] },
           { sym: 'CNL', name: 'Creative Newtech', shares: 330, avg_cost: 1121.63, last_price: 0, lots: [{"date":"29 Jul 2026","qty":2,"rate":1000.1,"amount":2000.2},{"date":"31 Jul 2026","qty":40,"rate":990.0,"amount":39600.0},{"date":"04 Aug 2026","qty":34,"rate":990.0,"amount":33660.0},{"date":"05 Aug 2026","qty":80,"rate":1130.46,"amount":90436.55},{"date":"13 Aug 2026","qty":72,"rate":1229.19,"amount":88501.4},{"date":"09 Sep 2026","qty":40,"rate":1150.0,"amount":46000.0},{"date":"17 Nov 2026","qty":62,"rate":1410.3,"amount":87438.6}] },
-          { sym: 'GOLDIAM', name: 'Goldiam International Limited', shares: 1326, avg_cost: 349.45, last_price: 0,
+          { sym: 'GOLDIAM', name: 'Goldiam International Limited', shares: 1326, avg_cost: 262.22, last_price: 0,
             lots: [
               {"date":"8 Jul 2025","qty":825,"rate":340.87,"amount":281217.75},
               {"date":"27 Nov 2025","qty":170,"rate":391.09,"amount":66485.30},
@@ -1791,7 +1791,7 @@ function buildTableView(rows, kind) {
           { sym: 'AVL', name: 'Aditya Vision Limited', shares: 975, avg_cost: 401.33, last_price: 0, lots: [{"date":"25 Jul 2025","qty":825,"rate":388.00,"amount":320100.00},{"date":"18 Aug 2025","qty":150,"rate":474.65,"amount":71197.50}] },
           { sym: 'CNL', name: 'Creative Newtech', shares: 460, avg_cost: 1127.82, last_price: 0, lots: [{"date":"31 Jul 2026","qty":48,"rate":990.0,"amount":47520.0},{"date":"04 Aug 2026","qty":42,"rate":990.0,"amount":41580.0},{"date":"05 Aug 2026","qty":104,"rate":1137.71,"amount":118321.7},{"date":"13 Aug 2026","qty":96,"rate":1228.94,"amount":117978.3},{"date":"08 Sep 2026","qty":88,"rate":1151.0,"amount":101288.0},{"date":"17 Nov 2026","qty":82,"rate":1410.1,"amount":115628.2}] },
           { sym: 'DEEDEV', name: 'Dee Development Eng Ltd', shares: 530, avg_cost: 630.15, last_price: 0, lots: [{"date":"20 Aug 2026","qty":530,"rate":630.15,"amount":333979.5}] },
-          { sym: 'GOLDIAM', name: 'Goldiam International Limited', shares: 1733, avg_cost: 347.00, last_price: 0, lots: [{"date":"26 Jun 2025","qty":650,"rate":344.00,"amount":223600.00},{"date":"27 Jun 2025","qty":650,"rate":350.00,"amount":227500.00},{"date":"10 Jul 2026","qty":433,"rate":0,"amount":0}] },
+          { sym: 'GOLDIAM', name: 'Goldiam International Limited', shares: 1733, avg_cost: 260.30, last_price: 0, lots: [{"date":"26 Jun 2025","qty":650,"rate":344.00,"amount":223600.00},{"date":"27 Jun 2025","qty":650,"rate":350.00,"amount":227500.00},{"date":"10 Jul 2026","qty":433,"rate":0,"amount":0}] },
           { sym: 'SYMBIOTEC', name: 'Symbiotec Pharmalab Limited', shares: 332, avg_cost: 1559.97, last_price: 0, lots: [{"date":"30 Nov 2026","qty":110,"rate":1544.46,"amount":169890.51},{"date":"01 Dec 2026","qty":222,"rate":1567.6612,"amount":348020.79}] },
           { sym: 'LIQUIDCASE', name: 'Zerodhaamc - Liquidcase', shares: 7406, avg_cost: 116.45, last_price: 0, lots: [{"date":"16 Oct 2026","qty":7406,"rate":116.45,"amount":862428.7}] },
           
