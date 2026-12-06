@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vinodji Bhatia Portfolio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0f0f0f;color:#e0e0e0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;}
+.header{background:#1a1a1a;border-bottom:1px solid #2a2a2a;padding:16px 24px;}
+.header h1{font-size:18px;font-weight:600;color:#fff;}
+.header .subtitle{color:#888;font-size:12px;margin-top:2px;}
+.tab-nav{background:#161616;border-bottom:1px solid #2a2a2a;display:flex;overflow-x:auto;padding:0 16px;}
+.tab-btn{padding:12px 18px;cursor:pointer;color:#888;border:none;border-bottom:2px solid transparent;white-space:nowrap;font-size:12px;font-weight:500;background:none;transition:all 0.15s;}
+.tab-btn:hover{color:#ccc;}
+.tab-btn.active{color:#60a5fa;border-bottom-color:#60a5fa;}
+.tab-content{display:none;padding:20px 24px;}
+.tab-content.active{display:block;}
+.family-summary{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:8px;padding:20px;margin-bottom:24px;}
+.family-total{display:flex;gap:40px;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;}
+.ft-block .label{font-size:11px;color:#666;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
+.ft-block .big-num{font-size:26px;font-weight:700;color:#fff;}
+.ft-block .gl-num{font-size:20px;font-weight:600;}
+.summary-cards{display:flex;gap:10px;flex-wrap:wrap;}
+.summary-card{background:#222;border-radius:6px;padding:10px 14px;min-width:140px;}
+.sc-name{font-size:11px;color:#888;margin-bottom:3px;}
+.sc-val{font-size:14px;font-weight:600;color:#fff;}
+.sc-gl{font-size:12px;margin-top:2px;}
+.account-card{background:#1a1a1a;border:1px solid #252525;border-radius:8px;margin-bottom:20px;overflow:hidden;}
+.account-header{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:#1f1f1f;border-bottom:1px solid #252525;flex-wrap:wrap;gap:8px;}
+.account-name{font-size:15px;font-weight:600;color:#fff;}
+.acct-id{font-size:11px;color:#555;font-weight:400;margin-left:8px;}
+.account-stats{display:flex;gap:20px;font-size:12px;color:#aaa;}
+.account-stats strong{color:#fff;}
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;table-layout:fixed;}
+th{background:#1f1f1f;color:#aaa;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;padding:8px 12px;border-bottom:1px solid #2a2a2a;white-space:nowrap;cursor:pointer;user-select:none;}
+th:hover{color:#aaa;}
+th::after{content:attr(data-sort);margin-left:4px;font-size:9px;color:#60a5fa;}
+td{padding:7px 12px;border-bottom:1px solid #1e1e1e;color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+tr:hover td{background:#1d1d1d;}
+.col-name{text-align:left;color:#60a5fa;}
+.col-num{text-align:right;font-variant-numeric:tabular-nums;}
+th.col-name{color:#777;text-align:left;}
+.cash-row td{color:#666;border-top:1px solid #222;}
+.total-row td{background:#1f1f1f;border-top:1px solid #2a2a2a;}
+tr[data-pin="1"] td{color:#888;font-style:italic;}
+.static-note{color:#555;font-size:11px;margin-bottom:14px;font-style:italic;}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Vinodji Bhatia Portfolio</h1>
+  <div class="subtitle">1 account (N024487) · Live Portfolio refreshes daily · <span style="color:#4ade80">Last updated: 06 Dec 2026, 10:23 PM IST</span></div>
+</div>
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="showTab('live',this)">Live Portfolio</button>
+</div>
+<div id="tab-live" class="tab-content active">
+  <div class="family-summary">
+    <div class="family-total">
+      <div class="ft-block">
+        <div class="label">Grand Total (Equity + Cash)</div>
+        <div class="big-num">₹8.33 Cr</div>
+      </div>
+    </div>
+    <div class="summary-cards"><div class="summary-card">
+          <div class="sc-name">Vinodji Bhatia</div>
+          <div class="sc-val">₹8.33 Cr</div>
+        </div></div>
+  </div>
+  
+    <div class="account-card">
+      <div class="account-header">
+        <div class="account-name">Vinodji Bhatia <span class="acct-id">N024487</span></div>
+        <div class="account-stats"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <colgroup>
+            <col style="width:210px"><col style="width:95px"><col style="width:70px">
+            <col style="width:115px"><col style="width:105px"><col style="width:115px">
+            <col style="width:65px"><col style="width:115px"><col style="width:80px">
+          </colgroup>
+          <thead><tr>
+            <th class="col-name">Name</th>
+            <th class="col-num">Last Price</th>
+            <th class="col-num">Shares</th>
+            <th class="col-num">Avg Cost</th>
+            <th class="col-num">Cost/Share</th>
+            <th class="col-num">Mkt Value</th>
+            <th class="col-num">Weight</th>
+            <th class="col-num">Gain / Loss</th>
+            <th class="col-num">Change %</th>
+          </tr></thead>
+          <tbody><tr>
+          <td class="col-name">Aeroflex Industries Ltd</td>
+          <td class="col-num">₹505.50</td>
+          <td class="col-num">13,150</td>
+          <td class="col-num">₹4,084,127</td>
+          <td class="col-num">₹310.58</td>
+          <td class="col-num">₹6,647,325</td>
+          <td class="col-num">8.0%</td>
+          <td class="col-num" style="color:#4ade80">+₹2,563,198</td>
+          <td class="col-num" style="color:#4ade80">+62.76%</td>
+        </tr><tr>
+          <td class="col-name">Creative Newtech Ltd</td>
+          <td class="col-num">₹1,369.70</td>
+          <td class="col-num">2,777</td>
+          <td class="col-num">₹3,078,777</td>
+          <td class="col-num">₹1,108.67</td>
+          <td class="col-num">₹3,803,657</td>
+          <td class="col-num">4.6%</td>
+          <td class="col-num" style="color:#4ade80">+₹724,880</td>
+          <td class="col-num" style="color:#4ade80">+23.54%</td>
+        </tr><tr>
+          <td class="col-name">Goldiam International Ltd</td>
+          <td class="col-num">₹281.15</td>
+          <td class="col-num">8,689</td>
+          <td class="col-num">₹2,216,477</td>
+          <td class="col-num">₹255.09</td>
+          <td class="col-num">₹2,442,912</td>
+          <td class="col-num">2.9%</td>
+          <td class="col-num" style="color:#4ade80">+₹226,435</td>
+          <td class="col-num" style="color:#4ade80">+10.22%</td>
+        </tr><tr>
+          <td class="col-name">HBL Power Systems Ltd</td>
+          <td class="col-num">₹731.30</td>
+          <td class="col-num">2,125</td>
+          <td class="col-num">₹1,760,732</td>
+          <td class="col-num">₹828.58</td>
+          <td class="col-num">₹1,554,012</td>
+          <td class="col-num">1.9%</td>
+          <td class="col-num" style="color:#f87171">-₹206,720</td>
+          <td class="col-num" style="color:#f87171">-11.74%</td>
+        </tr><tr>
+          <td class="col-name">Keltech Energies Ltd</td>
+          <td class="col-num">₹18,822.10</td>
+          <td class="col-num">215</td>
+          <td class="col-num">₹3,170,502</td>
+          <td class="col-num">₹14,746.52</td>
+          <td class="col-num">₹4,046,752</td>
+          <td class="col-num">4.9%</td>
+          <td class="col-num" style="color:#4ade80">+₹876,250</td>
+          <td class="col-num" style="color:#4ade80">+27.64%</td>
+        </tr><tr>
+          <td class="col-name">Mufin Green Finance Ltd</td>
+          <td class="col-num">₹129.47</td>
+          <td class="col-num">25,988</td>
+          <td class="col-num">₹3,543,204</td>
+          <td class="col-num">₹136.34</td>
+          <td class="col-num">₹3,364,666</td>
+          <td class="col-num">4.0%</td>
+          <td class="col-num" style="color:#f87171">-₹178,538</td>
+          <td class="col-num" style="color:#f87171">-5.04%</td>
+        </tr><tr>
+          <td class="col-name">Neogen Chemicals Ltd</td>
+          <td class="col-num">₹2,910.90</td>
+          <td class="col-num">1,451</td>
+          <td class="col-num">₹3,773,296</td>
+          <td class="col-num">₹2,600.48</td>
+          <td class="col-num">₹4,223,716</td>
+          <td class="col-num">5.1%</td>
+          <td class="col-num" style="color:#4ade80">+₹450,419</td>
+          <td class="col-num" style="color:#4ade80">+11.94%</td>
+        </tr><tr>
+          <td class="col-name">NRB Bearings Ltd</td>
+          <td class="col-num">₹478.20</td>
+          <td class="col-num">11,166</td>
+          <td class="col-num">₹4,497,218</td>
+          <td class="col-num">₹402.76</td>
+          <td class="col-num">₹5,339,581</td>
+          <td class="col-num">6.4%</td>
+          <td class="col-num" style="color:#4ade80">+₹842,363</td>
+          <td class="col-num" style="color:#4ade80">+18.73%</td>
+        </tr><tr>
+          <td class="col-name">OneSource Specialty Pharma</td>
+          <td class="col-num">₹1,447.90</td>
+          <td class="col-num">2,590</td>
+          <td class="col-num">₹4,133,381</td>
+          <td class="col-num">₹1,595.90</td>
+          <td class="col-num">₹3,750,061</td>
+          <td class="col-num">4.5%</td>
+          <td class="col-num" style="color:#f87171">-₹383,320</td>
+          <td class="col-num" style="color:#f87171">-9.27%</td>
+        </tr><tr>
+          <td class="col-name">Sakar Healthcare Ltd</td>
+          <td class="col-num">₹1,028.85</td>
+          <td class="col-num">4,566</td>
+          <td class="col-num">₹2,945,435</td>
+          <td class="col-num">₹645.08</td>
+          <td class="col-num">₹4,697,729</td>
+          <td class="col-num">5.6%</td>
+          <td class="col-num" style="color:#4ade80">+₹1,752,294</td>
+          <td class="col-num" style="color:#4ade80">+59.49%</td>
+        </tr><tr>
+          <td class="col-name">Shaily Engineering Plastics</td>
+          <td class="col-num">₹3,442.30</td>
+          <td class="col-num">1,602</td>
+          <td class="col-num">₹3,734,422</td>
+          <td class="col-num">₹2,331.10</td>
+          <td class="col-num">₹5,514,565</td>
+          <td class="col-num">6.6%</td>
+          <td class="col-num" style="color:#4ade80">+₹1,780,142</td>
+          <td class="col-num" style="color:#4ade80">+47.67%</td>
+        </tr><tr>
+          <td class="col-name">Shivalik Bimetal Controls</td>
+          <td class="col-num">₹1,181.20</td>
+          <td class="col-num">6,626</td>
+          <td class="col-num">₹3,834,864</td>
+          <td class="col-num">₹578.76</td>
+          <td class="col-num">₹7,826,631</td>
+          <td class="col-num">9.4%</td>
+          <td class="col-num" style="color:#4ade80">+₹3,991,767</td>
+          <td class="col-num" style="color:#4ade80">+104.09%</td>
+        </tr><tr>
+          <td class="col-name">Tanfac Industries Ltd</td>
+          <td class="col-num">₹3,523.05</td>
+          <td class="col-num">133</td>
+          <td class="col-num">₹392,710</td>
+          <td class="col-num">₹2,952.71</td>
+          <td class="col-num">₹468,566</td>
+          <td class="col-num">0.6%</td>
+          <td class="col-num" style="color:#4ade80">+₹75,855</td>
+          <td class="col-num" style="color:#4ade80">+19.32%</td>
+        </tr><tr>
+          <td class="col-name">Z-Tech (India) Ltd</td>
+          <td class="col-num">₹363.65</td>
+          <td class="col-num">4,800</td>
+          <td class="col-num">₹2,742,192</td>
+          <td class="col-num">₹571.29</td>
+          <td class="col-num">₹1,745,520</td>
+          <td class="col-num">2.1%</td>
+          <td class="col-num" style="color:#f87171">-₹996,672</td>
+          <td class="col-num" style="color:#f87171">-36.35%</td>
+        </tr><tr>
+          <td class="col-name">Sambhv Steel Tubes Ltd</td>
+          <td class="col-num">₹178.64</td>
+          <td class="col-num">17,988</td>
+          <td class="col-num">₹3,199,705</td>
+          <td class="col-num">₹177.88</td>
+          <td class="col-num">₹3,213,376</td>
+          <td class="col-num">3.9%</td>
+          <td class="col-num" style="color:#4ade80">+₹13,671</td>
+          <td class="col-num" style="color:#4ade80">+0.43%</td>
+        </tr><tr>
+          <td class="col-name">Symbiotec Pharmalab Limited</td>
+          <td class="col-num">₹1,525.20</td>
+          <td class="col-num">2,404</td>
+          <td class="col-num">₹3,744,615</td>
+          <td class="col-num">₹1,557.66</td>
+          <td class="col-num">₹3,666,581</td>
+          <td class="col-num">4.4%</td>
+          <td class="col-num" style="color:#f87171">-₹78,034</td>
+          <td class="col-num" style="color:#f87171">-2.08%</td>
+        </tr><tr data-pin="1">
+          <td class="col-name">Zerodha Liquid Case ETF</td>
+          <td class="col-num">₹117.28</td>
+          <td class="col-num">122,841</td>
+          <td class="col-num">₹14,304,834</td>
+          <td class="col-num">₹116.45</td>
+          <td class="col-num">₹14,406,792</td>
+          <td class="col-num">17.3%</td>
+          <td class="col-num" style="color:#4ade80">+₹101,958</td>
+          <td class="col-num" style="color:#4ade80">+0.71%</td>
+        </tr><tr>
+          <td class="col-name">Piccadily Agro Industries Ltd</td>
+          <td class="col-num">₹498.95</td>
+          <td class="col-num">2,250</td>
+          <td class="col-num">₹1,201,028</td>
+          <td class="col-num">₹533.79</td>
+          <td class="col-num">₹1,122,638</td>
+          <td class="col-num">1.3%</td>
+          <td class="col-num" style="color:#f87171">-₹78,390</td>
+          <td class="col-num" style="color:#f87171">-6.53%</td>
+        </tr><tr class="cash-row">
+      <td class="col-name">Cash</td>
+      <td class="col-num"></td><td class="col-num"></td>
+      <td class="col-num"></td><td class="col-num"></td>
+      <td class="col-num">₹5,425,100</td>
+      <td class="col-num">6.5%</td>
+      <td class="col-num"></td><td class="col-num"></td>
+    </tr><tr class="total-row">
+      <td class="col-name"><strong>Total (incl. Cash)</strong></td>
+      <td class="col-num"></td><td class="col-num"></td>
+      <td class="col-num"></td><td class="col-num"></td>
+      <td class="col-num"><strong>₹83,260,180</strong></td>
+      <td class="col-num"><strong>100.0%</strong></td>
+      <td class="col-num" style="color:#4ade80"><strong>+₹11,477,560</strong></td>
+      <td class="col-num" style="color:#4ade80"><strong>+17.30%</strong></td>
+    </tr></tbody>
+        </table>
+      </div>
+    </div>
+</div>
+<script>
+function showTab(name,btn){
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+const sortStates=new WeakMap();
+function getNumericVal(td){
+  const txt=td.textContent.replace(/[₹,%\s]/g,'').replace(/,/g,'');
+  const n=parseFloat(txt);
+  return isNaN(n)?td.textContent.trim().toLowerCase():n;
+}
+function sortTable(th){
+  const table=th.closest('table');
+  const tbody=table.querySelector('tbody');
+  const ths=Array.from(th.closest('tr').querySelectorAll('th'));
+  const colIdx=ths.indexOf(th);
+  if(colIdx<0)return;
+  let state=sortStates.get(table)||{colIdx:-1,dir:1};
+  const dir=(state.colIdx===colIdx&&state.dir===1)?-1:1;
+  sortStates.set(table,{colIdx,dir});
+  ths.forEach(h=>h.dataset.sort='');
+  th.dataset.sort=dir===1?'▲':'▼';
+  const rows=Array.from(tbody.querySelectorAll('tr'));
+  const pinned=rows.filter(r=>r.dataset.pin==='1'||r.classList.contains('cash-row')||r.classList.contains('total-row'));
+  const sortable=rows.filter(r=>r.dataset.pin!=='1'&&!r.classList.contains('cash-row')&&!r.classList.contains('total-row'));
+  sortable.sort((a,b)=>{
+    const tds_a=a.querySelectorAll('td'),tds_b=b.querySelectorAll('td');
+    if(!tds_a[colIdx]||!tds_b[colIdx])return 0;
+    const av=getNumericVal(tds_a[colIdx]),bv=getNumericVal(tds_b[colIdx]);
+    return av<bv?-dir:av>bv?dir:0;
+  });
+  [...sortable,...pinned].forEach(r=>tbody.appendChild(r));
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('.account-card table thead th').forEach(th=>{
+    th.title='Click to sort';
+    th.addEventListener('click',()=>sortTable(th));
+  });
+});
+</script>
+</body>
+</html>
